@@ -20,4 +20,11 @@ jobs:
       - run: npm run lint --if-present
       - run: npm run typecheck --if-present
       - run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Engine tests (Python)
+        run: |
+          pip install pyyaml reportlab pytest pymupdf
+          python -m pytest -q
       - run: npm run build --if-present

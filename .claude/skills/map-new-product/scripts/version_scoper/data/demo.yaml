@@ -1,0 +1,447 @@
+schema_version: 1
+
+product:
+  name: Atlas Dispatch
+  tagline: Dispatch software for mid-market freight carriers who still run on spreadsheets.
+  problem: >-
+    Carriers with 20-200 trucks coordinate loads over phone, text and a shared spreadsheet.
+    Dispatchers cannot see where trucks actually are, so they over-promise pickup windows,
+    and every exception costs a 10-minute phone call. Detention and empty miles eat the margin.
+  goal: >-
+    Cut average time-to-dispatch from 14 minutes to under 4 minutes for pilot carriers, and
+    prove that a carrier can run a full day of operations in Atlas without touching the
+    spreadsheet.
+  vision: >-
+    The operating system for mid-market freight: dispatch, settlement and compliance in one
+    place, priced for carriers who cannot afford enterprise TMS licences.
+  target_market: US dry-van and reefer carriers running 20-200 power units.
+  stakeholders:
+    - VP Product
+    - Head of Engineering
+    - Pilot carrier operations leads (3)
+    - Compliance counsel
+
+personas:
+  - id: dispatcher
+    name: Dispatch Coordinator
+    priority: primary
+    description: >-
+      Runs the board for 30-60 trucks. Lives in a spreadsheet and a phone. Judged on
+      on-time pickup and on keeping drivers loaded.
+    jobs:
+      - See which trucks are free, where they are, and when they will be free
+      - Assign a load to the right truck without calling three drivers first
+      - Know within seconds when a pickup is going to be late
+  - id: driver
+    name: Company Driver
+    priority: primary
+    description: >-
+      In the cab 11 hours a day. Will use a phone app only if it is faster than a phone call.
+    jobs:
+      - Get my next load without calling dispatch
+      - Send proof of delivery without paperwork at the terminal
+  - id: ops-manager
+    name: Operations Manager
+    priority: secondary
+    description: Owns the P&L for the fleet. Wants weekly truth, not real-time detail.
+    jobs:
+      - See empty miles and detention by driver and lane
+      - Prove on-time performance to a shipper who is threatening to leave
+
+metrics:
+  - name: Median time-to-dispatch
+    baseline: 14 min
+    target: under 4 min
+    due: v1.0
+    instrumentation: Server-side timer from load creation to driver acceptance
+  - name: Loads dispatched without a phone call
+    baseline: 5%
+    target: 60%
+    due: v1.0
+    instrumentation: Driver acceptance events vs. dispatcher-logged manual assignment
+  - name: Pilot carriers running a full day in Atlas
+    baseline: "0"
+    target: 3 of 3
+    due: v1.0
+    instrumentation: Daily active dispatch sessions with zero spreadsheet exports
+  - name: Detention hours per truck per week
+    baseline: 4.1
+    target: under 2.5
+    due: v2.0
+    instrumentation: Geofence dwell time from telematics pings
+
+constraints:
+  start_date: 2026-09-07
+  release_cadence_weeks: 6
+  focus_factor: 0.68
+  horizon_versions: 4
+  team:
+    - role: Senior Engineer
+      count: 3
+      allocation: 1.0
+    - role: Engineer
+      count: 2
+      allocation: 1.0
+    - role: Designer
+      count: 1
+      allocation: 0.5
+  budget: Seed extension; 12 months of runway at current burn.
+  tech_stack:
+    - Postgres
+    - Python/FastAPI
+    - React Native (driver app)
+  compliance:
+    - FMCSA ELD data handling
+    - SOC 2 Type I before first enterprise pilot
+  hard_deadlines:
+    - Pilot carrier contract review, 2027-03-01
+
+data:
+  - id: telematics
+    name: Telematics / ELD feed
+    kind: event-stream
+    direction: inbound
+    entities: [VehiclePing, HoursOfService, FaultCode]
+    owner: Samsara + Motive (two vendors in pilot)
+    criticality: high
+    availability: needs-contract
+    notes: Per-vendor API terms differ; Motive requires a signed data addendum.
+  - id: load-tender
+    name: Shipper load tenders (EDI 204)
+    kind: api
+    direction: inbound
+    entities: [LoadTender, StopSequence, Commodity]
+    owner: Shipper EDI VANs
+    criticality: high
+    availability: needs-build
+    notes: Pilot carriers receive tenders by email today; EDI is the v2 path.
+  - id: maps
+    name: Routing and ETA service
+    kind: saas
+    direction: bidirectional
+    entities: [Route, ETA, Geofence]
+    owner: Mapping vendor
+    criticality: high
+    availability: available
+  - id: accounting
+    name: Accounting export
+    kind: file
+    direction: outbound
+    entities: [SettlementLine, Invoice]
+    owner: Carrier back office
+    criticality: medium
+    availability: available
+    notes: CSV into QuickBooks Desktop is enough for the pilot.
+
+nfrs:
+  - id: map-latency
+    name: Board freshness
+    category: performance
+    requirement: Vehicle positions on the dispatch board are no more than 60 s stale at p95.
+    due: v1.0
+    verification: Synthetic ping injected hourly; alert on p95 breach.
+  - id: driver-offline
+    name: Driver app degrades offline
+    category: availability
+    requirement: Accepting a load and capturing proof of delivery both work with no signal.
+    due: v1.1
+    verification: Airplane-mode test suite in CI on device farm.
+  - id: pii
+    name: Driver PII handling
+    category: security
+    requirement: HOS and location history encrypted at rest, access logged, 90-day retention.
+    due: v1.0
+    verification: Access-log review and retention job assertion in the compliance test pack.
+  - id: audit
+    name: Auditability
+    category: compliance
+    requirement: Every dispatch decision is reconstructable from an append-only event log.
+    due: v2.0
+    verification: Replay a full pilot day from the event log and diff against board state.
+
+capabilities:
+  - id: ingest
+    name: Telematics ingestion pipeline
+    description: Normalize pings and HOS from both telematics vendors into one vehicle state.
+    category: Platform
+    personas: [dispatcher]
+    moscow: must
+    value: 9
+    reach: 100
+    confidence: 0.6
+    effort: 5
+    time_criticality: 9
+    risk_reduction: 9
+    risk: 4
+    spike: true
+    data: [telematics]
+    nfr: [pii]
+    acceptance:
+      - Both vendor feeds land in a single VehicleState table with vendor-agnostic fields
+      - Ping-to-database latency measured and reported at p95
+      - Vendor outage does not stall the other vendor's feed
+
+  - id: board
+    name: Live dispatch board
+    description: One screen showing every truck, its state, its next load and its ETA.
+    category: Core
+    personas: [dispatcher]
+    moscow: must
+    value: 10
+    reach: 100
+    confidence: 0.75
+    effort: 8
+    time_criticality: 9
+    risk_reduction: 4
+    risk: 2
+    depends_on: [ingest]
+    data: [telematics, maps]
+    nfr: [map-latency]
+    acceptance:
+      - Dispatcher can see all trucks and filter to available ones in under 3 seconds
+      - Board updates without a manual refresh
+      - Positions carry a visible staleness indicator
+
+  - id: load-entry
+    name: Load entry and lifecycle
+    description: Create a load, its stops, and move it through tendered → assigned → delivered.
+    category: Core
+    personas: [dispatcher]
+    moscow: must
+    value: 9
+    reach: 100
+    confidence: 0.85
+    effort: 6
+    time_criticality: 8
+    risk_reduction: 3
+    risk: 2
+    acceptance:
+      - A load with multiple stops can be created in under 60 seconds
+      - Status transitions are validated and logged
+
+  - id: assign
+    name: Assignment with driver acceptance
+    description: Dispatcher offers a load; driver accepts or declines in the app.
+    category: Core
+    personas: [dispatcher, driver]
+    moscow: must
+    value: 10
+    reach: 100
+    confidence: 0.7
+    effort: 6
+    time_criticality: 10
+    risk_reduction: 5
+    risk: 3
+    depends_on: [load-entry, driver-app]
+    acceptance:
+      - Driver receives an offer within 10 seconds of dispatch
+      - Decline returns the load to the board with a reason code
+      - Time from creation to acceptance is recorded for the goal metric
+
+  - id: driver-app
+    name: Driver mobile app shell
+    description: Authentication, load list, and push notifications on iOS and Android.
+    category: Core
+    personas: [driver]
+    moscow: must
+    value: 8
+    reach: 100
+    confidence: 0.65
+    effort: 7
+    time_criticality: 8
+    risk_reduction: 6
+    risk: 3
+    nfr: [driver-offline]
+    acceptance:
+      - Driver signs in with a phone number and a one-time code
+      - Push notification opens directly to the offered load
+
+  - id: eta
+    name: Predicted ETA and late-risk alerts
+    description: Route-aware ETA per stop, with an alert when a pickup window is at risk.
+    category: Core
+    personas: [dispatcher, ops-manager]
+    moscow: should
+    value: 8
+    reach: 85
+    confidence: 0.55
+    effort: 6
+    time_criticality: 7
+    risk_reduction: 4
+    risk: 3
+    depends_on: [board]
+    data: [maps, telematics]
+    acceptance:
+      - ETA within 15 minutes of actual arrival at p80 over a pilot week
+      - Late-risk alert fires at least 30 minutes before the window closes
+
+  - id: pod
+    name: Proof of delivery capture
+    description: Photo and signature capture at the stop, attached to the load.
+    category: Core
+    personas: [driver]
+    moscow: should
+    value: 7
+    reach: 100
+    confidence: 0.8
+    effort: 4
+    time_criticality: 5
+    risk_reduction: 2
+    risk: 2
+    depends_on: [driver-app]
+    nfr: [driver-offline]
+    acceptance:
+      - Capture works with no connectivity and syncs when signal returns
+
+  - id: geofence
+    name: Geofenced arrival and detention timing
+    description: Automatic arrival/departure detection at stops, feeding detention hours.
+    category: Analytics
+    personas: [ops-manager]
+    moscow: should
+    value: 7
+    reach: 70
+    confidence: 0.6
+    effort: 5
+    time_criticality: 5
+    risk_reduction: 3
+    risk: 3
+    depends_on: [ingest]
+    data: [telematics, maps]
+
+  - id: ops-dashboard
+    name: Weekly operations dashboard
+    description: Empty miles, detention and on-time performance by driver and lane.
+    category: Analytics
+    personas: [ops-manager]
+    moscow: should
+    value: 7
+    reach: 40
+    confidence: 0.7
+    effort: 5
+    time_criticality: 4
+    risk_reduction: 2
+    risk: 2
+    depends_on: [geofence, load-entry]
+
+  - id: edi
+    name: EDI 204 tender intake
+    description: Accept shipper tenders electronically instead of by email.
+    category: Integrations
+    personas: [dispatcher]
+    moscow: could
+    value: 8
+    reach: 45
+    confidence: 0.45
+    effort: 9
+    time_criticality: 6
+    risk_reduction: 3
+    risk: 4
+    depends_on: [load-entry]
+    data: [load-tender]
+
+  - id: settlement
+    name: Driver settlement export
+    description: Pay lines per load exported to the carrier's accounting system.
+    category: Back office
+    personas: [ops-manager]
+    moscow: could
+    value: 6
+    reach: 60
+    confidence: 0.65
+    effort: 6
+    time_criticality: 4
+    risk_reduction: 2
+    risk: 2
+    depends_on: [load-entry]
+    data: [accounting]
+
+  - id: audit-log
+    name: Append-only dispatch audit log
+    description: Every board action recorded and replayable.
+    category: Platform
+    moscow: should
+    value: 6
+    reach: 100
+    confidence: 0.75
+    effort: 4
+    time_criticality: 4
+    risk_reduction: 5
+    risk: 2
+    depends_on: [load-entry]
+    nfr: [audit]
+
+  - id: shipper-portal
+    name: Shipper tracking portal
+    description: Read-only load tracking link a carrier can send to its customer.
+    category: Growth
+    moscow: could
+    value: 7
+    reach: 30
+    confidence: 0.5
+    effort: 7
+    time_criticality: 5
+    risk_reduction: 2
+    risk: 3
+    depends_on: [eta]
+
+  - id: rate-optimizer
+    name: Automated load-to-truck recommendation
+    description: Rank candidate trucks for a load by margin, HOS and deadhead.
+    category: Intelligence
+    moscow: wont
+    value: 9
+    reach: 80
+    confidence: 0.3
+    effort: 14
+    time_criticality: 4
+    risk_reduction: 2
+    risk: 5
+    depends_on: [assign, geofence]
+    notes: Needs a year of clean dispatch history before the ranking can be trusted.
+
+risks:
+  - id: r1
+    description: Telematics vendors change or throttle their APIs mid-pilot.
+    likelihood: 3
+    impact: 5
+    mitigation: Vendor-agnostic ingestion layer plus a recorded-fixture replay harness.
+    owner: Head of Engineering
+    burn_down_by: v0.1
+  - id: r2
+    description: Drivers refuse the app and keep calling dispatch, so the metric never moves.
+    likelihood: 4
+    impact: 5
+    mitigation: Ride-along research in the prototype; offer acceptance must beat a phone call.
+    owner: VP Product
+    burn_down_by: v0.1
+  - id: r3
+    description: ETA accuracy is worse than a dispatcher's own guess, destroying trust.
+    likelihood: 3
+    impact: 4
+    mitigation: Backtest against pilot GPS history before shipping alerts.
+    owner: Senior Engineer (routing)
+    burn_down_by: v1.1
+  - id: r4
+    description: SOC 2 evidence work lands late and blocks the first enterprise pilot.
+    likelihood: 3
+    impact: 3
+    mitigation: Start the control inventory in v1.0 rather than at contract review.
+    owner: Compliance counsel
+    burn_down_by: v2.0
+
+assumptions:
+  - Pilot carriers already run one of the two supported telematics vendors.
+  - Dispatchers will adopt a new board if it removes phone calls, without formal training.
+  - A CSV export is sufficient back-office integration for the pilot.
+  - Effort estimates assume the team stays at six people with no hiring ramp.
+
+open_questions:
+  - Does the driver app need Spanish at launch, or can it wait until v1.1?
+  - Which of the two telematics vendors do we hard-commit to if only one signs the addendum?
+  - Is detention billing part of this product or a separate one?
+
+out_of_scope:
+  - Load boards and freight brokerage marketplace features
+  - Fuel card and IFTA tax reporting
+  - Owner-operator self-serve signup

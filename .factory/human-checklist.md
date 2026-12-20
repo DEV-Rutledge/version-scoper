@@ -1,11 +1,10 @@
 # Itz's checklist for Version Scoper
 
-Claude does everything up to an open PR. These steps are yours, because they make things public or can't be undone.
+Claude created the repo **private** and opened the PR. Nothing is public until step 5.
 
-- [ ] 1. **Read the evidence** in the PR: scan result (PASS), tests, screenshots at 390px and 1280px, anything flagged "to read".
-- [ ] 2. **Try it yourself** once, the way a stranger would: follow the README's "Get it" steps from a fresh download.
+- [ ] 1. **Read the evidence** in the PR: scan PASS, 111 + 5 tests, `docs/security-review.md`, the screenshot.
+- [ ] 2. **Try it once** like a stranger: follow the README's "Get it" steps (unzip into `~/.claude/skills/`, run `/map-new-product`). Python is now installed on this PC.
 - [ ] 3. **Merge the PR** when `ci` and `secret-scan` are green.
-- [ ] 4. **Repo settings** (first time only): ruleset on `main` requiring `ci` and `secret-scan`; secret scanning and push protection; private vulnerability reporting; Dependabot alerts.
-- [ ] 5. **Tag the release:** `git tag v0.1.0 && git push origin v0.1.0` (must match package.json). The release workflow builds `version-scoper-skill.zip`.
-- [ ] 6. **List it:** add the `rutledge-free` topic in the repo's About box. Within an hour it's on labs.rutledgelogic.com. Remove the topic to unlist.
-- [ ] 7. **Look at the card** on the Labs site: screenshot, pitch, Download button.
+- [ ] 4. **Tag the release:** `git tag v1.0.1 && git push origin v1.0.1` (Claude can do this on your OK). The release workflow builds `version-scoper-skill.zip`.
+- [ ] 5. **Go public and list it:** Settings → Change visibility → Public. Then turn on private vulnerability reporting, secret scanning and push protection, Dependabot alerts, and a ruleset on `main` requiring `ci` and `secret-scan`. Add the `rutledge-free` topic. It shows on labs.rutledgelogic.com within an hour.
+- [ ] 6. **Look at the card** on the Labs site: screenshot, pitch, Download button.

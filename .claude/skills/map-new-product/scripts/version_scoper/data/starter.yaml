@@ -1,0 +1,118 @@
+# version-scoper product spec
+#
+# Fill this in and run:  version-scoper build this-file.yaml
+# Everything except product.name, product.goal and one capability is optional,
+# but the map is only as good as what you put here.
+#
+# Effort is in PERSON-WEEKS of delivery time (not calendar weeks).
+# Scores: value 1-10, reach 0-100 (% of target users), confidence 0-1,
+#         time_criticality 1-10, risk_reduction 1-10, risk 1-5.
+
+schema_version: 1
+
+product:
+  name: My Product                      # REQUIRED — the output folder is named after this
+  tagline: One line a stranger would understand.
+  problem: Whose pain, and what it costs them today.
+  goal: >-                              # REQUIRED — an outcome, not a feature list.
+    The map is scoped backwards from this sentence.
+  vision: Where this goes if it works.
+  target_market: Who buys it.
+  stakeholders: [Product, Engineering, Design]
+
+personas:
+  - id: primary-user
+    name: Primary User
+    priority: primary                   # primary | secondary
+    description: Their context in one or two sentences.
+    jobs:
+      - The job they hire this product to do
+
+metrics:
+  - name: The number that proves the goal
+    baseline: what it is today
+    target: what it must become
+    due: v1.0                           # release by which it must be proven
+    instrumentation: how it gets measured
+
+constraints:
+  start_date: 2026-01-05                # or omit for an undated map
+  release_cadence_weeks: 6
+  focus_factor: 0.7                     # delivery time / calendar time, after meetings and support
+  horizon_versions: 4                   # how many releases to plan
+  team:
+    - role: Senior Engineer
+      count: 2
+      allocation: 1.0                   # fraction of their time on this product
+    - role: Engineer
+      count: 2
+      allocation: 1.0
+  budget: ""
+  tech_stack: []
+  compliance: []
+  hard_deadlines: []
+
+# Optional: declare your own release ladder. Omit it and one is synthesized.
+# kind is one of: prototype | mvp | iterate | expand | scale
+# versions:
+#   - {label: v0.1, name: Risk Burndown, kind: prototype, weeks: 3}
+#   - {label: v1.0, name: MVP, kind: mvp}
+
+data:
+  - id: source-1
+    name: System or feed the product depends on
+    kind: api                           # api | event-stream | database | file | saas | manual
+    direction: inbound                  # inbound | outbound | bidirectional
+    entities: [Thing]
+    owner: Team or vendor that owns it
+    criticality: high                   # low | medium | high
+    availability: available             # available | needs-contract | needs-build | unknown
+
+nfrs:
+  - id: gate-1
+    name: A quality gate, not a feature
+    category: performance               # performance | security | availability | compliance |
+                                        # accessibility | observability | cost
+    requirement: Measurable, e.g. p95 under 400 ms at 2k rps
+    due: v1.0
+    verification: How you prove it holds
+
+capabilities:
+  - id: foundation
+    name: The thing everything else needs
+    description: What it does.
+    category: Platform
+    personas: [primary-user]
+    moscow: must                        # must | should | could | wont
+    value: 8
+    reach: 100
+    confidence: 0.7
+    effort: 5                           # person-weeks
+    time_criticality: 8
+    risk_reduction: 7
+    risk: 4                             # 4+ or spike:true pulls it into a prototype release
+    spike: false
+    depends_on: []
+    data: [source-1]
+    nfr: [gate-1]
+    acceptance:
+      - A statement that is unambiguously true or false when this is done
+    # pin: v1.0                         # force into a release, overriding the scoring model
+
+risks:
+  - id: r1
+    description: What could make this map wrong.
+    likelihood: 3                       # 1-5
+    impact: 4                           # 1-5
+    mitigation: What you will do about it.
+    owner: Who owns it.
+    burn_down_by: v0.1                  # release by which it must be retired
+
+assumptions:
+  - Something you believe but have not proven.
+
+open_questions:
+  - Something you will need an answer to before this plan is safe.
+
+out_of_scope:
+  - What this product deliberately does not do.
