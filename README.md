@@ -10,6 +10,7 @@ You type `/map-new-product` and ramble about your idea the way you'd explain it 
 ## Get it (about 3 minutes)
 1. You need [Claude Code](https://claude.com/claude-code) and Python 3.10 or newer.
 2. Run `pip install pyyaml`. Add `pip install reportlab` too if you want the designed PDF; without it you still get a plainer PDF with the same content.
+   - **On Windows:** use `py -m pip install pyyaml reportlab`. If a command says "Python was not found" and points to the Microsoft Store, turn off the fake shortcut: Settings → Apps → Advanced app settings → App execution aliases → switch off **python.exe** and **python3.exe**. Then open a new terminal.
 3. Download `version-scoper-skill.zip` from the [latest Release](../../releases/latest).
 4. Unzip it into your skills folder, so you end up with `map-new-product` inside it:
    - every project: `~/.claude/skills/` (on Windows, `C:\Users\<you>\.claude\skills\`)
