@@ -1,0 +1,13 @@
+{
+  "name": "Version Scoper",
+  "type": "plugin",
+  "pitch": "A Claude Code skill: describe a product in plain words, get a scored release plan (v0.1 to v2.0) as a PDF, Markdown doc and JSON.",
+  "screenshot": "docs/images/screenshot.png",
+  "download": "version-scoper-skill.zip",
+  "tags": [
+    "claude-code",
+    "planning",
+    "roadmap",
+    "skill"
+  ]
+}
