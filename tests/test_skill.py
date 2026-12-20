@@ -19,7 +19,7 @@ SKILL_MD = SKILL / "SKILL.md"
 
 def run(*args, cwd):
     return subprocess.run(
-        [sys.executable, str(ENTRY), *args], capture_output=True, text=True, cwd=cwd
+        [sys.executable, str(ENTRY), *args], capture_output=True, text=True, encoding="utf-8", cwd=cwd
     )
 
 

@@ -20,7 +20,7 @@ def test_demo_builds_end_to_end(tmp_path, capsys):
 def test_build_from_a_spec_file(tmp_path):
     assert main(["build", str(DATA / "demo.yaml"), "-o", str(tmp_path)]) == 0
     payload = json.loads(
-        (tmp_path / "Atlas Dispatch" / "atlas-dispatch-roadmap.json").read_text()
+        (tmp_path / "Atlas Dispatch" / "atlas-dispatch-roadmap.json").read_text(encoding="utf-8")
     )
     assert payload["product"]["slug"] == "atlas-dispatch"
 
@@ -47,7 +47,7 @@ def test_unknown_format_is_rejected(tmp_path):
 def test_init_writes_a_starter_spec(tmp_path, capsys):
     dest = tmp_path / "spec.yaml"
     assert main(["init", "-o", str(dest)]) == 0
-    assert "product:" in dest.read_text()
+    assert "product:" in dest.read_text(encoding="utf-8")
     # The starter must itself be a buildable spec once the placeholders stand.
     assert main(["validate", str(dest)]) == 0
 
@@ -56,9 +56,9 @@ def test_init_refuses_to_clobber(tmp_path, capsys):
     dest = tmp_path / "spec.yaml"
     dest.write_text("keep me")
     assert main(["init", "-o", str(dest)]) == 1
-    assert dest.read_text() == "keep me"
+    assert dest.read_text(encoding="utf-8") == "keep me"
     assert main(["init", "-o", str(dest), "--force"]) == 0
-    assert dest.read_text() != "keep me"
+    assert dest.read_text(encoding="utf-8") != "keep me"
 
 
 def test_validate_reports_advisories(capsys):

@@ -76,6 +76,9 @@ python3 "$SKILL/scripts/build_map.py" validate <spec>.yaml
 python3 "$SKILL/scripts/build_map.py" build <spec>.yaml -o <output-parent-dir>
 ```
 
+On Windows, `python3` usually doesn't exist: use `python` (or `py -3`) instead.
+If none of them runs, tell the user to install Python 3.10+ and `pip install pyyaml`.
+
 `validate` fails loudly on dangling ids, dependency cycles and out-of-range
 scores. Fix the spec and re-run until it passes — never work around a
 validation error by deleting the scope that triggered it.

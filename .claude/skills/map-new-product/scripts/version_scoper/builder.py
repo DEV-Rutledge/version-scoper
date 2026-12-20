@@ -17,8 +17,13 @@ DEFAULT_FORMATS = ("md", "pdf", "json", "spec")
 def safe_folder_name(name: str) -> str:
     """A folder named after the product, readable but safe on every platform."""
     cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "-", str(name)).strip(" .")
-    cleaned = re.sub(r"\s+", " ", cleaned)
-    return cleaned or "product"
+    cleaned = re.sub(r"\s+", " ", cleaned)[:100].strip(" .")
+    if not cleaned:
+        return "product"
+    # Windows refuses these names (with or without an extension), e.g. a product called "Con".
+    if re.fullmatch(r"(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?", cleaned, re.IGNORECASE):
+        cleaned = f"{cleaned} (product)"
+    return cleaned
 
 
 @dataclass

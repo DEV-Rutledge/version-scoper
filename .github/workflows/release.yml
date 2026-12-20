@@ -23,6 +23,13 @@ jobs:
       - name: Install
         run: if [ -f package-lock.json ]; then npm ci; fi
       - run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Engine tests (Python)
+        run: |
+          pip install pyyaml reportlab pytest pymupdf
+          python -m pytest -q
       - run: npm run build --if-present
       - name: Tag must match package.json version
         run: |
@@ -36,7 +43,7 @@ jobs:
         if: env.ASSET != 'none'
         run: |
           cd "$DIST"
-          zip -X -r "$GITHUB_WORKSPACE/$ASSET" . -x '.git/*' 'node_modules/*' '.github/*' '.factory/*' 'tests/*' '*.zip'
+          zip -X -r "$GITHUB_WORKSPACE/$ASSET" . -x '.git/*' 'node_modules/*' '.github/*' '.factory/*' 'tests/*' '*.zip' '*__pycache__*' '*.pyc' '.pytest_cache/*'
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
